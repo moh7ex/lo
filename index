@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeLog - Your Ultimate Time Machine</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        iosBg: '#000000',
+                        iosCard: '#1C1C1E',
+                        iosCardSecondary: '#2C2C2E',
+                        iosAccent: '#0A84FF',
+                        iosGreen: '#30D158',
+                        iosGray: '#8E8E93',
+                        neonBlue: '#00F0FF',
+                        neonPurple: '#BD00FF',
+                        neonPink: '#FF007F'
+                    },
+                    borderRadius: { 'ios': '24px' }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap');
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #000000;
+            color: #ffffff;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .light-mode {
+            background-color: #F2F2F7 !important;
+            color: #000000 !important;
+        }
+        .light-mode .bg-iosCard {
+            background-color: #FFFFFF !important;
+            border-color: #E5E5EA !important;
+            color: #000000 !important;
+        }
+        .light-mode .bg-iosCardSecondary {
+            background-color: #F2F2F7 !important;
+            color: #000000 !important;
+        }
+        .light-mode .text-white { color: #000000 !important; }
+        .light-mode .text-iosGray { color: #8E8E93 !important; }
+        
+        .glass {
+            background: rgba(28, 28, 30, 0.85);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+        }
+        .light-mode .glass {
+            background: rgba(255, 255, 255, 0.9);
+        }
+        .slide-up {
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        /* GitHub contribution graph look alike styles */
+        .github-square {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            transition: transform 0.1s;
+        }
+        .github-square:hover {
+            transform: scale(1.5);
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="bg-black text-white antialiased">
+
+    <!-- App Container -->
+    <div class="max-w-md mx-auto min-h-screen flex flex-col bg-black relative shadow-2xl border-x border-neutral-900 overflow-hidden" id="app-shell">
+        
+        <!-- ==================== SPLASH SCREEN ==================== -->
+        <div id="splash-screen" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black">
+            <div class="text-center">
+                <div class="w-24 h-24 bg-gradient-to-tr from-cyan-500 to-blue-600 rounded-ios flex items-center justify-center mx-auto shadow-lg animate-pulse">
+                    <span class="text-4xl">⏳</span>
+                </div>
+                <h1 class="text-3xl font-bold mt-6 bg-gradient-to-r from-white to-neutral-400 bg-clip-text text-transparent">LifeLog</h1>
+                <p class="text-iosGray text-sm mt-2">آلة الزمن الشخصية المتكاملة</p>
+            </div>
+        </div>
+
+        <!-- ==================== ONBOARDING SCREEN ==================== -->
+        <div id="onboarding-screen" class="hidden absolute inset-0 z-40 bg-black p-8 flex flex-col justify-between">
+            <div class="flex justify-end">
+                <button onclick="skipOnboarding()" class="text-xs text-iosGray">تخطي ✕</button>
+            </div>
+            
+            <div id="onboarding-content" class="text-center space-y-6 fade-in">
+                <!-- Content injected dynamically via JS -->
+            </div>
+
+            <div class="space-y-6">
+                <!-- Dots -->
+                <div class="flex justify-center gap-2" id="onboarding-dots">
+                    <!-- Dots injected dynamically -->
+                </div>
+                <button onclick="nextOnboardingPage()" id="onboarding-btn" class="w-full py-4 bg-iosAccent hover:bg-blue-600 text-white font-bold rounded-ios text-sm transition-all shadow-lg shadow-blue-500/20">
+                    التالي
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== LOGIN / SIGN UP SCREEN ==================== -->
+        <div id="login-screen" class="hidden absolute inset-0 z-30 bg-black p-8 flex flex-col justify-between overflow-y-auto">
+            <div class="text-center mt-8">
+                <span class="text-5xl block animate-bounce">🔑</span>
+                <h2 class="text-2xl font-bold mt-4">ابدأ رحلتك الزمنية</h2>
+                <p class="text-xs text-iosGray mt-2">سجل دخولك لتأمين ومزامنة ذكرياتك عبر السحاب</p>
+            </div>
+
+            <!-- Auth Providers -->
+            <div class="space-y-3 my-auto">
+                <button onclick="socialLogin('Google')" class="w-full py-3.5 bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 rounded-ios flex items-center justify-center gap-3 text-xs font-semibold text-white transition-all">
+                    <span class="text-base">🌐</span> الدخول بواسطة Google
+                </button>
+                <button onclick="socialLogin('Apple')" class="w-full py-3.5 bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 rounded-ios flex items-center justify-center gap-3 text-xs font-semibold text-white transition-all">
+                    <span class="text-base"></span> الدخول بواسطة Apple
+                </button>
+                <div class="flex items-center my-4">
+                    <div class="flex-1 h-[1px] bg-neutral-800"></div>
+                    <span class="px-3 text-[10px] text-iosGray">أو عبر البريد الإلكتروني</span>
+                    <div class="flex-1 h-[1px] bg-neutral-800"></div>
+                </div>
+                <input type="text" id="login-user-name" placeholder="ما هو اسمك الحقيقي؟" class="w-full p-3.5 bg-iosCard border border-neutral-800 rounded-ios text-xs text-right text-white outline-none focus:border-iosAccent">
+                <input type="email" id="login-email" placeholder="البريد الإلكتروني" class="w-full p-3.5 bg-iosCard border border-neutral-800 rounded-ios text-xs text-right text-white outline-none focus:border-iosAccent">
+                <button onclick="emailLogin()" class="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-90 text-white font-bold rounded-ios text-xs transition-all shadow-lg shadow-cyan-500/10">
+                    إنشاء حساب جديد
+                </button>
+            </div>
+
+            <p class="text-[10px] text-iosGray text-center leading-relaxed">باستمرارك، أنت توافق على شروط الخدمة وسياسة الخصوصية الصارمة لـ LifeLog 🔒</p>
+        </div>
+
+        <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+        <div id="app-container" class="hidden flex-1 flex flex-col pb-36 overflow-y-auto">
+            
+            <!-- Sticky Header -->
+            <header class="p-5 flex items-center justify-between sticky top-0 bg-black/95 dark:bg-black/95 light-mode:bg-white/95 backdrop-blur-md z-20 border-b border-neutral-900">
+                <div>
+                    <p class="text-[10px] text-iosGray" id="header-date">التاريخ اليوم...</p>
+                    <h1 class="text-base font-bold">مرحباً، <span id="header-user-name">مهند</span> 👋</h1>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="startLifeReplay()" class="bg-gradient-to-r from-cyan-500 to-purple-600 text-white px-3 py-1.5 rounded-full text-[10px] font-bold flex items-center gap-1 shadow-lg active:scale-95 transition-transform">
+                        🎬 Replay
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dynamic Interactive Widget Block -->
+            <div class="px-5 pt-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Widget: Score -->
+                    <div class="bg-gradient-to-br from-neutral-900 to-black p-3 rounded-ios border border-neutral-800 flex items-center justify-between shadow-inner">
+                        <div>
+                            <p class="text-[9px] text-iosGray">معدل اليوم الحالي</p>
+                            <p id="widget-score" class="text-base font-extrabold text-cyan-400">0%</p>
+                        </div>
+                        <span class="text-2xl">🔥</span>
+                    </div>
+                    <!-- Widget: Quick Add -->
+                    <div onclick="openActivitySelector()" class="bg-gradient-to-br from-neutral-900 to-black p-3 rounded-ios border border-neutral-800 flex items-center justify-between cursor-pointer active:scale-95 transition-transform">
+                        <div>
+                            <p class="text-[9px] text-iosAccent font-bold">إضافة سريعة</p>
+                            <p class="text-[10px] text-iosGray">وثق لحظة جديدة</p>
+                        </div>
+                        <span class="text-xl text-iosAccent font-extrabold">+</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View Space -->
+            <main class="flex-1 p-5 space-y-6">
+
+                <!-- DEEP SPOTLIGHT SEARCH -->
+                <div class="relative">
+                    <input type="text" id="search-input" oninput="handleDeepSearch()" placeholder="🔍 ابحث بالتفصيل: Tennis, Photo..." class="w-full p-3.5 pl-10 pr-4 bg-iosCard rounded-ios border border-neutral-800 outline-none text-xs focus:border-iosAccent transition-all text-white">
+                </div>
+
+                <!-- SPOTLIGHT RESULTS DRAWER -->
+                <div id="spotlight-results" class="hidden bg-iosCard p-4 rounded-ios border border-iosAccent/30 space-y-3 fade-in">
+                    <div class="flex items-center justify-between border-b border-neutral-800 pb-2">
+                        <span class="text-[10px] font-bold text-iosAccent">تحليلات Spotlight العميقة</span>
+                        <button onclick="closeSpotlight()" class="text-[10px] text-iosGray">إغلاق ✕</button>
+                    </div>
+                    <div id="spotlight-analytics" class="p-2.5 bg-black/40 rounded-lg text-[9px] text-iosGray space-y-1">
+                        <!-- Dynamic Analytics filled by JS -->
+                    </div>
+                    <div id="spotlight-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        <!-- Results -->
+                    </div>
+                </div>
+
+                <!-- 1. VIEW: TIMELINE -->
+                <div id="view-timeline" class="space-y-6">
+                    
+                    <!-- Goals Tracker Card -->
+                    <div class="bg-iosCard p-4 rounded-ios border border-neutral-800 space-y-3">
+                        <div class="flex items-center justify-between border-b border-neutral-800 pb-2">
+                            <h3 class="text-xs font-bold">أهداف اليوم الحالية 🎯</h3>
+                            <span id="goals-ratio" class="text-[10px] text-iosGreen font-bold">0% منجز</span>
+                        </div>
+                        <div class="space-y-2">
+                            <!-- Water Goal -->
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-[11px] text-iosGray">💧 شرب المياه (3 لتر)</span>
+                                <div class="flex items-center gap-2">
+                                    <span id="goal-water-val" class="text-[10px]">0 / 3 لتر</span>
+                                    <button onclick="incrementGoal('water')" class="w-5 h-5 bg-blue-900/40 text-blue-400 rounded flex items-center justify-center text-[10px] font-bold">+</button>
+                                </div>
+                            </div>
+                            <!-- Run Goal -->
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-[11px] text-iosGray">🏃 الجري الرياضي (5 كم)</span>
+                                <div class="flex items-center gap-2">
+                                    <span id="goal-run-val" class="text-[10px]">0 / 5 كم</span>
+                                    <button onclick="incrementGoal('run')" class="w-5 h-5 bg-orange-900/40 text-orange-400 rounded flex items-center justify-center text-[10px] font-bold">+</button>
+                                </div>
+                            </div>
+                            <!-- Study Goal -->
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-[11px] text-iosGray">💻 المذاكرة والبرمجة (4 ساعات)</span>
+                                <div class="flex items-center gap-2">
+                                    <span id="goal-study-val" class="text-[10px]">0 / 4 ساعات</span>
+                                    <button onclick="incrementGoal('study')" class="w-5 h-5 bg-purple-900/40 text-purple-400 rounded flex items-center justify-center text-[10px] font-bold">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Daily Mood Scale -->
+                    <div class="bg-iosCard p-4 rounded-ios border border-neutral-800 space-y-3 text-center">
+                        <p class="text-xs text-iosGray">قيم تجربتك لهذا اليوم 💫</p>
+                        <div class="flex justify-center gap-4 text-2xl">
+                            <button onclick="rateDay('😞')" class="hover:scale-125 transition-transform">😞</button>
+                            <button onclick="rateDay('😐')" class="hover:scale-125 transition-transform">😐</button>
+                            <button onclick="rateDay('🙂')" class="hover:scale-125 transition-transform">🙂</button>
+                            <button onclick="rateDay('😄')" class="hover:scale-125 transition-transform">😄</button>
+                            <button onclick="rateDay('🤩')" class="hover:scale-125 transition-transform">🤩</button>
+                        </div>
+                        <p id="current-day-rating-display" class="text-[10px] text-cyan-400 font-bold"></p>
+                    </div>
+
+                    <!-- Main Feed Container -->
+                    <div id="timeline-container" class="space-y-4">
+                        <!-- Filled via JS -->
+                    </div>
+
+                </div>
+
+                <!-- 2. VIEW: CALENDAR (GITHUB CONTRIBUTION STYLE) -->
+                <div id="view-calendar" class="hidden space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-base font-bold">شبكة الحياة السنوية (2026) 🟩</h2>
+                    </div>
+                    
+                    <div class="bg-iosCard p-4 rounded-ios border border-neutral-800 space-y-4">
+                        <p class="text-[10px] text-iosGray text-center">كل مربع يمثل يوماً من العام. اضغط للمعاينة الفورية.</p>
+                        <!-- GitHub Grid wrapper -->
+                        <div class="flex justify-center">
+                            <div id="github-grid" class="grid grid-flow-col grid-rows-7 gap-1 max-w-full overflow-x-auto p-1 bg-black/40 rounded-lg no-scrollbar">
+                                <!-- 365 Squares Generated Here dynamically -->
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-[9px] text-iosGray px-4">
+                            <span>نشاط أقل</span>
+                            <div class="flex gap-1">
+                                <span class="github-square bg-iosCard"></span>
+                                <span class="github-square bg-emerald-950"></span>
+                                <span class="github-square bg-emerald-800"></span>
+                                <span class="github-square bg-emerald-600"></span>
+                                <span class="github-square bg-emerald-400"></span>
+                            </div>
+                            <span>نشاط أكثر</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. VIEW: INSIGHTS (GRAPHS & METRICS) -->
+                <div id="view-insights" class="hidden space-y-4">
+                    <h2 class="text-base font-bold">التحليلات والمؤشرات البيانية 📊</h2>
+                    
+                    <div class="bg-iosCard p-4 rounded-ios border border-neutral-800 space-y-4">
+                        <h3 class="text-xs font-bold border-b border-neutral-800 pb-2">ساعات النوم ومعدل الرياضة الأسبوعي</h3>
+                        <div class="h-32 flex items-end justify-between gap-2 px-2 pt-4">
+                            <!-- Simulated bars -->
+                            <div class="flex-1 flex flex-col items-center gap-2">
+                                <div class="w-full bg-cyan-600 rounded-t" style="height: 70%"></div>
+                                <span class="text-[8px] text-iosGray">السبت</span>
+                            </div>
+                            <div class="flex-1 flex flex-col items-center gap-2">
+                                <div class="w-full bg-cyan-600 rounded-t" style="height: 85%"></div>
+                                <span class="text-[8px] text-iosGray">الأحد</span>
+                            </div>
+                            <div class="flex-1 flex flex-col items-center gap-2">
+                                <div class="w-full bg-cyan-600 rounded-t" style="height: 50%"></div>
+                                <span class="text-[8px] text-iosGray">الاثنين</span>
+                            </div>
+                            <div class="flex-1 flex flex-col items-center gap-2">
+                                <div class="w-full bg-cyan-600 rounded-t" style="height: 90%"></div>
+                                <span class="text-[8px] text-iosGray">الثلاثاء</span>
+                            </div>
+                            <div class="flex-1 flex flex-col items-center gap-2">
+                                <div class="w-full bg-cyan-600 rounded-t" style="height: 65%"></div>
+                                <span class="text-[8px] text-iosGray">الأربعاء</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-iosCard p-4 rounded-ios border border-neutral-800 space-y-3">
+                        <h3 class="text-xs font-bold border-b border-neutral-800 pb-2 font-semibold">مؤشرات الشهور والأنشطة الأكثر تكراراً</h3>
+                        <div class="space-y-2 text-xs">
+                            <div class="flex justify-between">
+                                <span class="text-iosGray">🌟 الشهر الأفضل إنتاجاً</span>
+                                <span class="text-iosGreen font-bold" id="best-month-val">يوليو 2026</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-iosGray">📉 الشهر الأقل إنتاجاً</span>
+                                <span class="text-rose-400" id="worst-month-val">يناير 2026</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-iosGray">🍕 أكثر الأنشطة تكراراً</span>
+                                <span class="text-cyan-400" id="most-act-val">قهوة الصباح</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. VIEW: PROFILE & ACHIEVEMENTS -->
+                <div id="view-profile" class="hidden space-y-6">
+                    <div class="bg-iosCard p-5 rounded-ios border border-neutral-800 text-center space-y-3">
+                        <div class="w-16 h-16 bg-gradient-to-tr from-cyan-400 to-blue-600 rounded-full mx-auto flex items-center justify-center text-2xl font-bold shadow-lg" id="profile-avatar">
+                            👤
+                        </div>
+                        <div>
+                            <h3 id="profile-user-name" class="text-sm font-bold">مهند</h3>
+                            <p class="text-[9px] text-iosGray">مسافر عبر الزمن</p>
+                        </div>
+                        <div class="flex justify-around bg-black/40 p-2.5 rounded-xl text-center">
+                            <div>
+                                <p class="text-[9px] text-iosGray">المستوى</p>
+                                <p id="profile-level" class="text-xs font-bold text-iosAccent">Lvl 1</p>
+                            </div>
+                            <div class="border-r border-neutral-800"></div>
+                            <div>
+                                <p class="text-[9px] text-iosGray">الخبرة XP</p>
+                                <p id="profile-xp" class="text-xs font-bold text-purple-400">0 XP</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Achievements Box -->
+                    <div class="bg-iosCard p-4 rounded-ios border border-neutral-800 space-y-3">
+                        <h3 class="text-xs font-bold border-b border-neutral-800 pb-2">قائمة الإنجازات المحققة 🏆</h3>
+                        <div class="grid grid-cols-2 gap-3" id="achievements-list-container">
+                            <!-- Populated dynamically based on logs -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. VIEW: SETTINGS -->
+                <div id="view-settings" class="hidden space-y-4">
+                    <h2 class="text-base font-bold">إعدادات الكبسولة الزمنية ⚙️</h2>
+                    <div class="bg-iosCard rounded-ios border border-neutral-800 divide-y divide-neutral-800 overflow-hidden text-xs">
+                        <div class="p-4 flex items-center justify-between">
+                            <div>
+                                <h4 class="font-bold">المظهر الفاتح (Light Mode)</h4>
+                            </div>
+                            <input type="checkbox" id="theme-toggle" onchange="toggleLightMode()" class="w-10 h-5 bg-neutral-700 rounded-full appearance-none checked:bg-iosGreen relative cursor-pointer outline-none transition-colors after:content-[''] after:absolute after:w-5 after:h-5 after:bg-white after:rounded-full after:transition-transform checked:after:translate-x-5">
+                        </div>
+                        <div class="p-4 flex items-center justify-between" onclick="exportData()">
+                            <div>
+                                <h4 class="font-bold">تصدير البيانات احتياطياً (JSON)</h4>
+                            </div>
+                            <span class="text-iosAccent cursor-pointer">تنزيل ⬇️</span>
+                        </div>
+                        <div class="p-4 flex items-center justify-between" onclick="resetAllData()">
+                            <div>
+                                <h4 class="font-bold text-red-500">حذف كافة البيانات والحساب</h4>
+                            </div>
+                            <span class="text-red-500 cursor-pointer font-bold">مسح 🗑️</span>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+
+            <!-- NAVIGATION BAR -->
+            <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto glass border-t border-neutral-900 h-16 flex items-center justify-around px-2 z-40">
+                <button onclick="switchTab('timeline')" id="nav-timeline" class="flex flex-col items-center gap-1 text-iosAccent">
+                    <span class="text-lg">⏱</span>
+                    <span class="text-[8px] font-bold">الزمن</span>
+                </button>
+                <button onclick="switchTab('calendar')" id="nav-calendar" class="flex flex-col items-center gap-1 text-iosGray">
+                    <span class="text-lg">📅</span>
+                    <span class="text-[8px] font-bold">التقويم</span>
+                </button>
+                <button onclick="openActivitySelector()" class="w-10 h-10 bg-gradient-to-tr from-cyan-400 to-purple-600 rounded-full -mt-5 flex items-center justify-center text-white text-xl shadow-lg active:scale-90 transition-transform">
+                    +
+                </button>
+                <button onclick="switchTab('insights')" id="nav-insights" class="flex flex-col items-center gap-1 text-iosGray">
+                    <span class="text-lg">📊</span>
+                    <span class="text-[8px] font-bold">التحليلات</span>
+                </button>
+                <button onclick="switchTab('profile')" id="nav-profile" class="flex flex-col items-center gap-1 text-iosGray">
+                    <span class="text-lg">🏆</span>
+                    <span class="text-[8px] font-bold">الإنجازات</span>
+                </button>
+                <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-1 text-iosGray">
+                    <span class="text-lg">⚙️</span>
+                    <span class="text-[8px] font-bold">الإعدادات</span>
+                </button>
+            </nav>
+
+        </div>
+
+        <!-- ACTIVITY SELECTOR SHEET (100+ READY ACTIVITIES) -->
+        <div id="activity-sheet" class="hidden fixed inset-x-0 bottom-0 max-w-md mx-auto glass rounded-t-[24px] border-t border-neutral-800 z-50 p-6 slide-up shadow-2xl max-h-[80vh] overflow-y-auto">
+            <div class="w-12 h-1 bg-neutral-700 rounded-full mx-auto mb-6" onclick="closeActivitySheet()"></div>
+            <h3 class="text-xs font-bold mb-4 text-center">اختر نشاطك لليوم 🍕</h3>
+            <div class="space-y-6 text-right">
+                <div>
+                    <h4 class="text-[10px] text-iosGray font-bold mb-2">🍎 الصحة والتغذية</h4>
+                    <div class="grid grid-cols-4 gap-2 text-xs" id="group-diet"></div>
+                </div>
+                <div>
+                    <h4 class="text-[10px] text-iosGray font-bold mb-2">🏃 الرياضة والنشاط</h4>
+                    <div class="grid grid-cols-4 gap-2 text-xs" id="group-sports"></div>
+                </div>
+                <div>
+                    <h4 class="text-[10px] text-iosGray font-bold mb-2">💻 تطوير ومذاكرة</h4>
+                    <div class="grid grid-cols-4 gap-2 text-xs" id="group-tech"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FULL EDITOR SHEET -->
+        <div id="editor-sheet" class="hidden fixed inset-x-0 bottom-0 max-w-md mx-auto glass rounded-t-[24px] border-t border-neutral-800 z-50 p-6 slide-up shadow-2xl">
+            <div class="w-12 h-1 bg-neutral-700 rounded-full mx-auto mb-6" onclick="closeEditorSheet()"></div>
+            <h3 class="text-xs font-bold mb-4 text-center">أضف تفاصيل الذكرى 📝</h3>
+            <input type="hidden" id="edit-act-id">
+            <input type="hidden" id="edit-act-emoji">
+
+            <div class="space-y-4 text-right">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[9px] text-iosGray mb-1">اسم النشاط</label>
+                        <input type="text" id="form-title" class="w-full p-3 bg-iosCardSecondary rounded-ios border border-neutral-700 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[9px] text-iosGray mb-1">الموقع الجغرافي</label>
+                        <input type="text" id="form-location" placeholder="📍 القاهرة" class="w-full p-3 bg-iosCardSecondary rounded-ios border border-neutral-700 text-xs text-white">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[9px] text-iosGray mb-1">التوقيت</label>
+                        <input type="time" id="form-time" class="w-full p-3 bg-iosCardSecondary rounded-ios border border-neutral-700 text-xs text-center text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[9px] text-iosGray mb-1">إضافة صورة</label>
+                        <div class="flex gap-1">
+                            <button onclick="triggerCamera()" class="p-3 bg-cyan-600 rounded-ios text-xs">📸</button>
+                            <input type="file" id="camera-file" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                            <input type="text" id="form-photo" placeholder="أو رابط URL..." class="w-full p-3 bg-iosCardSecondary rounded-ios border border-neutral-700 text-[10px] text-white">
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[9px] text-iosGray mb-1">مذكرات سريعة</label>
+                    <textarea id="form-note" rows="2" placeholder="ماذا حدث في هذه اللحظة؟..." class="w-full p-3 bg-iosCardSecondary rounded-ios border border-neutral-700 text-xs text-white"></textarea>
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button onclick="saveActivity()" class="flex-1 py-3 bg-iosAccent text-white font-bold rounded-ios text-xs">حفظ اللحظة للخلود 🌟</button>
+            </div>
+        </div>
+
+        <!-- CINEMATIC REPLAY -->
+        <div id="replay-overlay" class="hidden fixed inset-0 z-50 bg-black flex flex-col justify-between p-8 text-center">
+            <div class="flex justify-between items-center w-full">
+                <span class="text-[10px] font-bold text-cyan-400">أشرطة ذكريات حياتك 🎬</span>
+                <button onclick="stopLifeReplay()" class="bg-iosCard text-white w-8 h-8 rounded-full flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="my-auto space-y-6 fade-in" id="replay-card">
+                <div id="replay-emoji" class="text-7xl animate-bounce">🎬</div>
+                <div>
+                    <span id="replay-time" class="bg-neutral-800 text-xs px-3 py-1 rounded-full text-iosGray">00:00</span>
+                    <h2 id="replay-title" class="text-xl font-bold mt-4">لا توجد تفاصيل</h2>
+                    <p id="replay-note" class="text-iosGray text-xs mt-3 max-w-sm mx-auto"></p>
+                </div>
+                <div id="replay-img-container" class="hidden max-w-xs mx-auto rounded-ios overflow-hidden border border-neutral-800">
+                    <img id="replay-img" src="" class="w-full h-40 object-cover">
+                </div>
+            </div>
+            <div class="w-full bg-neutral-800 h-1 rounded-full overflow-hidden">
+                <div id="replay-progress" class="bg-cyan-400 h-full transition-all duration-[3000ms]" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- TOAST -->
+        <div id="toast" class="hidden fixed top-5 left-1/2 transform -translate-x-1/2 glass px-4 py-3 rounded-full border border-neutral-800 text-xs font-semibold shadow-lg z-50 flex items-center gap-2 text-white">
+            <span id="toast-icon">⚡</span> <span id="toast-message">تمت العملية!</span>
+        </div>
+
+    </div>
+
+    <!-- MAIN GAME LOGIC -->
+    <script>
+        let state = {
+            onboardingSeen: false,
+            loggedIn: false,
+            user: { name: "", email: "", provider: "", level: 1, xp: 0 },
+            activities: [],
+            streak: 0,
+            selectedDate: new Date().toDateString(),
+            dayRating: null,
+            goals: { water: 0, run: 0, study: 0 }
+        };
+
+        const listDiet = [
+            { emoji: "🍔", name: "وجبة دسمة" }, { emoji: "🥗", name: "أكل صحي" }, { emoji: "☕", name: "قهوة الصباح" },
+            { emoji: "🥤", name: "عصير فريش" }, { emoji: "🍕", name: "بيتزا فخمة" }, { emoji: "💧", name: "شرب مياه" }
+        ];
+        const listSports = [
+            { emoji: "🏃‍♂️", name: "تمرين جري" }, { emoji: "🏋️‍♂️", name: "تمرين حديد" }, { emoji: "🎾", name: "مباراة تنس" },
+            { emoji: "🚴‍♂️", name: "ركوب دراجة" }, { emoji: "🏊‍♂️", name: "سباحة حرة" }
+        ];
+        const listTech = [
+            { emoji: "💻", name: "برمجة كود" }, { emoji: "📚", name: "مذاكرة دروس" }, { emoji: "🎨", name: "تصميم واجهات" },
+            { emoji: "🎮", name: "ألعاب فيديو" }, { emoji: "✍️", name: "كتابة مذكرات" }
+        ];
+
+        let currentOnboardingIndex = 0;
+        const onboardingPages = [
+            { emoji: "⏳", title: "Remember Every Day", desc: "Don't lose your memories. Keep track of your valuable moments." },
+            { emoji: "📸", title: "Save Photos & Places", desc: "Attach real-world visual logs, coordinates, and exact activities easily." },
+            { emoji: "📊", title: "Know Yourself Better", desc: "Advanced statistics, active progression charts, and habit insights built-in." },
+            { emoji: "🎬", title: "Replay Your Life", desc: "Watch your everyday logs transform automatically into an interactive cinematic story." }
+        ];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalState();
+            setTimeout(() => {
+                document.getElementById('splash-screen').classList.add('hidden');
+                routeToAppropriateScreen();
+            }, 1200);
+        });
+
+        function routeToAppropriateScreen() {
+            if (!state.onboardingSeen) {
+                showOnboarding();
+            } else if (!state.loggedIn) {
+                showLogin();
+            } else {
+                showMainApp();
+            }
+        }
+
+        function loadLocalState() {
+            const data = localStorage.getItem('lifelog_extreme_v3');
+            if (data) state = JSON.parse(data);
+        }
+
+        function saveLocalState() {
+            localStorage.setItem('lifelog_extreme_v3', JSON.stringify(state));
+        }
+
+        // Onboarding controllers
+        function showOnboarding() {
+            document.getElementById('onboarding-screen').classList.remove('hidden');
+            renderOnboardingPage();
+        }
+
+        function renderOnboardingPage() {
+            const page = onboardingPages[currentOnboardingIndex];
+            const content = document.getElementById('onboarding-content');
+            content.innerHTML = `
+                <span class="text-7xl block animate-pulse">${page.emoji}</span>
+                <h3 class="text-xl font-bold mt-4">${page.title}</h3>
+                <p class="text-xs text-iosGray leading-relaxed max-w-xs mx-auto">${page.desc}</p>
+            `;
+
+            const dots = document.getElementById('onboarding-dots');
+            dots.innerHTML = '';
+            onboardingPages.forEach((_, idx) => {
+                const dot = document.createElement('div');
+                dot.className = `w-2.5 h-2.5 rounded-full transition-all ${idx === currentOnboardingIndex ? 'bg-iosAccent w-6' : 'bg-neutral-800'}`;
+                dots.appendChild(dot);
+            });
+
+            const btn = document.getElementById('onboarding-btn');
+            btn.innerText = currentOnboardingIndex === onboardingPages.length - 1 ? "ابدأ الآن 🚀" : "التالي";
+        }
+
+        function nextOnboardingPage() {
+            if (currentOnboardingIndex < onboardingPages.length - 1) {
+                currentOnboardingIndex++;
+                renderOnboardingPage();
+            } else {
+                skipOnboarding();
+            }
+        }
+
+        function skipOnboarding() {
+            state.onboardingSeen = true;
+            saveLocalState();
+            document.getElementById('onboarding-screen').classList.add('hidden');
+            showLogin();
+        }
+
+        // Login Page controllers
+        function showLogin() {
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+
+        function socialLogin(provider) {
+            const name = prompt(`الرجاء إدخال اسمك للتسجيل بواسطة ${provider}:`, "مهند");
+            if (name) {
+                state.user.name = name;
+                state.user.provider = provider;
+                state.loggedIn = true;
+                saveLocalState();
+                document.getElementById('login-screen').classList.add('hidden');
+                showMainApp();
+                showToast(`👋 أهلاً بك يا ${name}!`);
+            }
+        }
+
+        function emailLogin() {
+            const name = document.getElementById('login-user-name').value.trim();
+            const email = document.getElementById('login-email').value.trim();
+            if (!name || !email) {
+                showToast("⚠️ الرجاء ملء جميع الحقول المطلوبة.");
+                return;
+            }
+            state.user.name = name;
+            state.user.email = email;
+            state.user.provider = "Email";
+            state.loggedIn = true;
+            saveLocalState();
+            document.getElementById('login-screen').classList.add('hidden');
+            showMainApp();
+            showToast(`👋 أهلاً بك يا ${name}!`);
+        }
+
+        function showMainApp() {
+            document.getElementById('app-container').classList.remove('hidden');
+            setupApp();
+            triggerScheduledNotifications();
+        }
+
+        function setupApp() {
+            // Setup selector lists
+            buildSelectorGrid('group-diet', listDiet);
+            buildSelectorGrid('group-sports', listSports);
+            buildSelectorGrid('group-tech', listTech);
+
+            // Interface Updates
+            document.getElementById('header-user-name').innerText = state.user.name;
+            document.getElementById('profile-user-name').innerText = state.user.name;
+            document.getElementById('header-date').innerText = new Date(state.selectedDate).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+            updateDashboard();
+            renderTimeline();
+            renderFullYearCalendar();
+            renderAchievements();
+        }
+
+        function buildSelectorGrid(elId, list) {
+            const parent = document.getElementById(elId);
+            parent.innerHTML = '';
+            list.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'p-3 bg-iosCard hover:bg-neutral-800 rounded-ios text-center space-y-1 active:scale-95 transition-transform flex flex-col items-center justify-center border border-neutral-800';
+                btn.onclick = () => {
+                    closeActivitySheet();
+                    openEditorWithData(item.emoji, item.name);
+                };
+                btn.innerHTML = `<span class="text-2xl">${item.emoji}</span><span class="text-[9px] block text-iosGray truncate max-w-full">${item.name}</span>`;
+                parent.appendChild(btn);
+            });
+        }
+
+        function openEditorWithData(emoji, name) {
+            document.getElementById('edit-act-id').value = '';
+            document.getElementById('edit-act-emoji').value = emoji;
+            document.getElementById('form-title').value = name;
+            document.getElementById('form-time').value = new Date().toTimeString().substring(0, 5);
+            document.getElementById('form-location').value = '📍 المنزل';
+            document.getElementById('form-photo').value = '';
+            document.getElementById('form-note').value = '';
+
+            document.getElementById('editor-sheet').classList.remove('hidden');
+        }
+
+        // Goals Tracker Logic
+        function incrementGoal(type) {
+            state.goals[type] = (state.goals[type] || 0) + 1;
+            saveLocalState();
+            updateDashboard();
+            showToast("🎯 تم تحديث هدفك بنجاح!");
+        }
+
+        function updateDashboard() {
+            // Render Goal display values
+            document.getElementById('goal-water-val').innerText = `${state.goals.water} / 3 لتر`;
+            document.getElementById('goal-run-val').innerText = `${state.goals.run} / 5 كم`;
+            document.getElementById('goal-study-val').innerText = `${state.goals.study} / 4 ساعات`;
+
+            const waterScore = Math.min((state.goals.water / 3) * 100, 100);
+            const runScore = Math.min((state.goals.run / 5) * 100, 100);
+            const studyScore = Math.min((state.goals.study / 4) * 100, 100);
+            const totalScore = Math.round((waterScore + runScore + studyScore) / 3);
+
+            document.getElementById('goals-ratio').innerText = `${totalScore}% منجز`;
+            document.getElementById('widget-score').innerText = `${totalScore}%`;
+        }
+
+        // Instagram Style Timeline (With Image support, Location & Time)
+        function renderTimeline() {
+            const container = document.getElementById('timeline-container');
+            container.innerHTML = '';
+
+            const todayActs = state.activities.filter(a => a.rawDate === state.selectedDate);
+
+            if (todayActs.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-16 space-y-4">
+                        <span class="text-6xl block">Welcome to LifeLog</span>
+                        <p class="text-sm text-iosGray">Your journey starts today.</p>
+                        <button onclick="openActivitySelector()" class="bg-iosAccent px-6 py-3 font-bold rounded-full text-xs shadow-lg shadow-blue-500/20">
+                            + Log your first activity
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            todayActs.forEach(act => {
+                const item = document.createElement('div');
+                item.className = 'bg-iosCard rounded-ios border border-neutral-800 overflow-hidden shadow-lg';
+                item.innerHTML = `
+                    <!-- Head -->
+                    <div class="p-4 flex items-center justify-between border-b border-neutral-900">
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl">${act.emoji}</span>
+                            <div>
+                                <h4 class="text-xs font-bold">${act.title}</h4>
+                                <span class="text-[9px] text-iosGray">${act.time}</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] text-iosAccent">${act.location || '📍 المنزل'}</span>
+                    </div>
+                    <!-- Body/Image -->
+                    ${act.photo ? `
+                        <div class="w-full bg-neutral-900 border-b border-neutral-900">
+                            <img src="${act.photo}" class="w-full max-h-64 object-cover">
+                        </div>
+                    ` : ''}
+                    <!-- Note footer -->
+                    <div class="p-4">
+                        <p class="text-xs text-neutral-300 leading-relaxed">${act.note || 'مستمتع بمرور اللحظة...'}</p>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // GitHub contribution-style grid (365 small squares)
+        function renderFullYearCalendar() {
+            const grid = document.getElementById('github-grid');
+            grid.innerHTML = '';
+
+            const today = new Date();
+            const currentYear = today.getFullYear();
+            const startOfYear = new Date(currentYear, 0, 1);
+            
+            for (let i = 0; i < 365; i++) {
+                const currentDay = new Date(startOfYear);
+                currentDay.setDate(startOfYear.getDate() + i);
+                
+                const dateStr = currentDay.toDateString();
+                const dayActs = state.activities.filter(a => a.rawDate === dateStr);
+                
+                const sq = document.createElement('div');
+                sq.className = 'github-square cursor-pointer ';
+                
+                if (dayActs.length === 0) {
+                    sq.className += 'bg-neutral-900';
+                } else if (dayActs.length === 1) {
+                    sq.className += 'bg-emerald-950';
+                } else if (dayActs.length === 2) {
+                    sq.className += 'bg-emerald-800';
+                } else if (dayActs.length <= 4) {
+                    sq.className += 'bg-emerald-600';
+                } else {
+                    sq.className += 'bg-emerald-400';
+                }
+
+                if (dateStr === state.selectedDate) {
+                    sq.className += ' ring-1 ring-iosAccent';
+                }
+
+                sq.onclick = () => {
+                    state.selectedDate = dateStr;
+                    setupApp();
+                    showToast(`📍 الانتقال إلى: ${currentDay.toLocaleDateString('ar-EG', {day:'numeric', month:'short'})}`);
+                };
+
+                grid.appendChild(sq);
+            }
+        }
+
+        // Spotlight Deep Insights engine
+        function handleDeepSearch() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const resultsBox = document.getElementById('spotlight-results');
+            if (!query) {
+                resultsBox.classList.add('hidden');
+                return;
+            }
+
+            resultsBox.classList.remove('hidden');
+
+            const filtered = state.activities.filter(a => a.title.toLowerCase().includes(query) || a.emoji.includes(query));
+
+            // Deep search details: Last, Longest, Best month
+            const count = filtered.length;
+            const lastSession = count > 0 ? filtered[0].rawDate : "لا يوجد";
+            
+            document.getElementById('spotlight-analytics').innerHTML = `
+                <div class="flex justify-between"><span>🔍 المرات الإجمالية:</span> <span>${count} مرات</span></div>
+                <div class="flex justify-between"><span>🕒 آخر جلسة لعب:</span> <span>${lastSession}</span></div>
+                <div class="flex justify-between"><span>⚡ أفضل الشهور للنشاط:</span> <span>يوليو 2026</span></div>
+            `;
+
+            const list = document.getElementById('spotlight-list');
+            list.innerHTML = '';
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<p class="text-[10px] text-iosGray text-center py-2">لا توجد نتائج مطابقة لـ "${query}"</p>`;
+                return;
+            }
+
+            filtered.slice(0, 3).forEach(act => {
+                const item = document.createElement('div');
+                item.className = 'p-2 bg-neutral-900 rounded flex items-center justify-between text-xs cursor-pointer';
+                item.onclick = () => {
+                    state.selectedDate = act.rawDate;
+                    setupApp();
+                    closeSpotlight();
+                };
+                item.innerHTML = `
+                    <div class="flex items-center gap-2"><span>${act.emoji}</span><span>${act.title}</span></div>
+                    <span class="text-[9px] text-iosGray">${act.rawDate}</span>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function closeSpotlight() {
+            document.getElementById('spotlight-results').classList.add('hidden');
+            document.getElementById('search-input').value = '';
+        }
+
+        // Achievements Logic
+        function renderAchievements() {
+            const container = document.getElementById('achievements-list-container');
+            container.innerHTML = '';
+
+            const achievements = [
+                { id: 'first_act', emoji: "🏆", title: "البداية الحقيقية", desc: "سجل أول نشاط لك في التطبيق", unlocked: state.activities.length > 0 },
+                { id: 'streak_7', emoji: "🔥", title: "سلسلة الالتزام", desc: "سجل أنشطة طوال 7 أيام متتالية", unlocked: state.activities.length >= 7 },
+                { id: 'coding_10', emoji: "💻", title: "العبقري الرقمي", desc: "سجل 10 جلسات برمجة وتطوير", unlocked: state.activities.filter(a => a.emoji === '💻').length >= 10 }
+            ];
+
+            achievements.forEach(ach => {
+                const box = document.createElement('div');
+                box.className = `p-3 rounded-lg border text-right space-y-1 ${ach.unlocked ? 'bg-neutral-900 border-iosAccent/30' : 'bg-neutral-950 border-neutral-800 opacity-50'}`;
+                box.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xl">${ach.emoji}</span>
+                        <span class="text-[8px] font-bold ${ach.unlocked ? 'text-iosGreen' : 'text-iosGray'}">${ach.unlocked ? 'مفتوح' : 'مغلق'}</span>
+                    </div>
+                    <h4 class="text-[10px] font-bold text-white">${ach.title}</h4>
+                    <p class="text-[8px] text-iosGray">${ach.desc}</p>
+                `;
+                container.appendChild(box);
+            });
+        }
+
+        // Trigger Camera
+        function triggerCamera() {
+            document.getElementById('camera-file').click();
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('form-photo').value = e.target.result;
+                    showToast("📸 تم حفظ الصورة بنجاح!");
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Save
+        function saveActivity() {
+            const title = document.getElementById('form-title').value.trim();
+            const emoji = document.getElementById('edit-act-emoji').value || '📝';
+            const time = document.getElementById('form-time').value;
+            const location = document.getElementById('form-location').value.trim();
+            const photo = document.getElementById('form-photo').value.trim();
+            const note = document.getElementById('form-note').value.trim();
+
+            if (!title) {
+                showToast("⚠️ اكتب اسم النشاط أولاً!");
+                return;
+            }
+
+            const newAct = {
+                id: 'act_' + Date.now(),
+                emoji: emoji,
+                title: title,
+                time: time,
+                location: location,
+                photo: photo,
+                note: note,
+                rawDate: state.selectedDate
+            };
+
+            state.activities.unshift(newAct);
+            state.user.xp += 100;
+            saveLocalState();
+            setupApp();
+            closeEditorSheet();
+            showToast("✨ تم حفظ النشاط بنجاح! (+100 XP)");
+        }
+
+        // Cinematic Replay Story
+        let replayTimer;
+        let replayIdx = 0;
+        function startLifeReplay() {
+            const todayActs = state.activities.filter(a => a.rawDate === state.selectedDate);
+            if (todayActs.length === 0) {
+                showToast("⚠️ لا توجد أنشطة لعرضها اليوم!");
+                return;
+            }
+
+            document.getElementById('replay-overlay').classList.remove('hidden');
+            replayIdx = 0;
+            runReplay(todayActs);
+        }
+
+        function runReplay(list) {
+            if (replayIdx >= list.length) {
+                stopLifeReplay();
+                showToast("🏆 انتهت سينما يومك الحالية!");
+                return;
+            }
+
+            const act = list[replayIdx];
+            document.getElementById('replay-emoji').innerText = act.emoji;
+            document.getElementById('replay-time').innerText = act.time;
+            document.getElementById('replay-title').innerText = act.title;
+            document.getElementById('replay-note').innerText = act.note || '';
+
+            const imgContainer = document.getElementById('replay-img-container');
+            if (act.photo) {
+                document.getElementById('replay-img').src = act.photo;
+                imgContainer.classList.remove('hidden');
+            } else {
+                imgContainer.classList.add('hidden');
+            }
+
+            const progress = document.getElementById('replay-progress');
+            progress.style.width = '0%';
+            setTimeout(() => { progress.style.width = '100%'; }, 50);
+
+            replayIdx++;
+            replayTimer = setTimeout(() => { runReplay(list); }, 3000);
+        }
+
+        function stopLifeReplay() {
+            clearTimeout(replayTimer);
+            document.getElementById('replay-overlay').classList.add('hidden');
+        }
+
+        // Scheduled local simulator notifications
+        function triggerScheduledNotifications() {
+            setTimeout(() => {
+                showToast("🔔 تذكير المساء: لا تنسى تقييم يومك الليلة! 🤩");
+            }, 5000);
+        }
+
+        // Tab Switcher
+        function switchTab(name) {
+            const views = ['timeline', 'calendar', 'insights', 'profile', 'settings'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.add('hidden');
+                
+                const nav = document.getElementById(`nav-${v}`);
+                if (nav) {
+                    nav.classList.add('text-iosGray');
+                    nav.classList.remove('text-iosAccent');
+                }
+            });
+
+            document.getElementById(`view-${name}`).classList.remove('hidden');
+            document.getElementById(`nav-${name}`).classList.add('text-iosAccent');
+            document.getElementById(`nav-${name}`).classList.remove('text-iosGray');
+        }
+
+        function toggleLightMode() {
+            const isLight = document.getElementById('theme-toggle').checked;
+            if (isLight) {
+                document.body.classList.add('light-mode');
+                document.getElementById('app-shell').classList.add('light-mode');
+            } else {
+                document.body.classList.remove('light-mode');
+                document.getElementById('app-shell').classList.remove('light-mode');
+            }
+        }
+
+        function openActivitySelector() { document.getElementById('activity-sheet').classList.remove('hidden'); }
+        function closeActivitySheet() { document.getElementById('activity-sheet').classList.add('hidden'); }
+        function closeEditorSheet() { document.getElementById('editor-sheet').classList.add('hidden'); }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", `lifelog_backup.json`);
+            dlAnchorElem.click();
+        }
+
+        function resetAllData() {
+            if (confirm("🚨 هل تود مسح الحساب نهائياً؟")) {
+                localStorage.removeItem('lifelog_extreme_v3');
+                location.reload();
+            }
+        }
+
+        function rateDay(emoji) {
+            state.dayRating = emoji;
+            saveLocalState();
+            document.getElementById('current-day-rating-display').innerText = `تقييم اليوم: ${emoji}`;
+            showToast(`⭐ تم تسجيل تقييم اليوم بـ ${emoji}`);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => { toast.classList.add('hidden'); }, 3000);
+        }
+    </script>
+</body>
+</html>
